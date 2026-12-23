@@ -1,0 +1,55 @@
+name: Selenium Automation Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Start Selenium Grid
+        run: docker compose up -d --scale chromium=4
+
+      - name: Build test runner
+        run: docker compose build test-runner
+
+      - name: Wait for Selenium Grid
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:4444/status | \
+              jq -e '.value.ready and ([.value.nodes[] |
+                select(.availability == "UP") |
+                .slots[]] | length >= 4)'; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+
+      - name: Execute regression tests
+        run: |
+          mkdir -p docker-output/grid
+          docker compose run --rm --no-deps \
+            -v "$PWD/docker-output/grid:/app/target" \
+            test-runner
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: selenium-test-results
+          path: docker-output/grid/
+
+      - name: Stop Docker containers
+        if: always()
+        run: docker compose down
