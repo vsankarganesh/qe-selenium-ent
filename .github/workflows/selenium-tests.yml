@@ -53,3 +53,18 @@ jobs:
       - name: Stop Docker containers
         if: always()
         run: docker compose down
+
+      - name: Generate Allure report
+        if: always()
+        run: |
+          npx --yes --package=allure-commandline@2.46.1 allure generate \
+            docker-output/grid/allure-results \
+            -o docker-output/allure-report \
+            --clean --single-file
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-html-report
+          path: docker-output/allure-report/  
