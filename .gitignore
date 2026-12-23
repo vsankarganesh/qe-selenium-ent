@@ -1,0 +1,28 @@
+cat > .gitignore <<'EOF'
+# Maven build output
+target/
+
+# Test execution artifacts
+docker-output/
+allure-results/
+allure-report/
+screenshots/
+logs/
+*.log
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# Operating system files
+.DS_Store
+
+# Sensitive environment files
+.env
+.env.*
+!.env.example
+EOF

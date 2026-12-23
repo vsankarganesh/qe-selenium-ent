@@ -1,0 +1,26 @@
+services:
+
+  selenium-hub:
+    image: selenium/hub:4.55.0-20261212
+    ports:
+      - "127.0.0.1:4444:4444"
+
+  chromium:
+    image: selenium/node-chromium:4.55.0-20261212
+    shm_size: 2gb
+    depends_on:
+      - selenium-hub
+    environment:
+      SE_EVENT_BUS_HOST: selenium-hub
+      SE_NODE_MAX_SESSIONS: "1"
+
+  test-runner:
+    build: .
+    image: qe-selenium-ent:1.0
+    profiles:
+      - test
+    environment:
+      EXECUTION: remote
+      GRID_URL: http://selenium-hub:4444
+      BROWSER: chrome
+      HEADLESS: "true"

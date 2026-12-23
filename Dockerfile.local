@@ -1,0 +1,20 @@
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y \
+    openjdk-17-jdk-headless \
+    maven \
+    chromium \
+    chromium-driver \
+    ca-certificates \
+    fonts-liberation \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY pom.xml .
+
+RUN mvn -B dependency:go-offline
+
+COPY src ./src
+
+CMD ["mvn", "-B", "test"]
