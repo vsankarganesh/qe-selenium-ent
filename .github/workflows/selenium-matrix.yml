@@ -1,0 +1,51 @@
+name: Selenium Parallel Matrix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        test_class: [LoginTest, InventoryTest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Build Docker image
+        run: |
+          docker build -f Dockerfile.local \
+            -t qe-selenium-local:1.0 .
+
+      - name: Execute test shard
+        env:
+          TEST_CLASS: ${{ matrix.test_class }}
+        run: |
+          mkdir -p docker-output/shard
+
+          docker run --rm --init --shm-size=2g \
+            -v "$PWD/docker-output/shard:/app/target" \
+            -e CHROME_BIN=/usr/bin/chromium \
+            qe-selenium-local:1.0 \
+            mvn -B test \
+            -Dtest="$TEST_CLASS" \
+            -Dexecution=local \
+            -Dbrowser=chrome \
+            -Dheadless=true \
+            -Dwebdriver.chrome.driver=/usr/bin/chromedriver
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-${{ matrix.test_class }}
+          path: docker-output/shard/allure-results/
