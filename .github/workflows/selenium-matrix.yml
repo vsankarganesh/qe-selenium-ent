@@ -49,3 +49,28 @@ jobs:
         with:
           name: allure-results-${{ matrix.test_class }}
           path: docker-output/shard/allure-results/
+
+  report:
+    needs: regression
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all Allure results
+        uses: actions/download-artifact@v7
+        with:
+          pattern: allure-results-*
+          path: allure-input
+          merge-multiple: false
+
+      - name: Generate consolidated Allure report
+        run: |
+          npx --yes --package=allure-commandline@2.46.1 \
+            allure generate allure-input/allure-results-* \
+            -o allure-report --clean --single-file
+
+      - name: Upload consolidated report
+        uses: actions/upload-artifact@v7
+        with:
+          name: consolidated-allure-report
+          path: allure-report/
